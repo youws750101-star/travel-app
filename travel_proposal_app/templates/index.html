@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業旅遊企劃書生成器 (Travel Proposal App)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        .gradient-banner {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0d9488 100%);
+        }
+        .step-active {
+            border-color: #0d9488;
+            color: #0d9488;
+            font-weight: bold;
+        }
+        .step-inactive {
+            border-color: #cbd5e1;
+            color: #94a3b8;
+        }
+        .tag-btn {
+            transition: all 0.2s ease;
+        }
+        .tag-btn:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部 Banner -->
+    <header class="gradient-banner text-white shadow-lg py-6 px-4">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide flex items-center gap-3">
+                    <i class="fa-solid fa-compass text-amber-300"></i>
+                    專業旅遊企劃書生成系統
+                </h1>
+                <p class="text-xs md:text-sm text-teal-100 mt-1">含實體景點【歷史、重要性、到訪價值與注意事項】 ‧ 內建亮麗彩圖與主題小插圖 ‧ 支援 Word & PDF</p>
+            </div>
+            <button type="button" onclick="loadJapanSample()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow transition flex items-center gap-2">
+                <i class="fa-solid fa-plane-departure"></i> 載入「台北出發 10月 日本東京+京都+大阪 5日」範例
+            </button>
+        </div>
+    </header>
+
+    <!-- 主體內容 -->
+    <main class="max-w-5xl mx-auto w-full px-4 py-8 flex-grow">
+
+        <!-- 步驟進度條 -->
+        <div class="grid grid-cols-3 gap-2 md:gap-4 mb-8">
+            <div id="step-tab-1" class="border-b-4 pb-2 text-center text-xs md:text-base step-active transition">
+                <span class="inline-block w-6 h-6 rounded-full bg-teal-600 text-white text-xs leading-6 mr-1">1</span>
+                出發地/目的地 ➔ 天數建議 ➔ 5W2H 智能連動
+            </div>
+            <div id="step-tab-2" class="border-b-4 pb-2 text-center text-xs md:text-base step-inactive transition">
+                <span class="inline-block w-6 h-6 rounded-full bg-slate-300 text-slate-600 text-xs leading-6 mr-1">2</span>
+                摘要確認與增修
+            </div>
+            <div id="step-tab-3" class="border-b-4 pb-2 text-center text-xs md:text-base step-inactive transition">
+                <span class="inline-block w-6 h-6 rounded-full bg-slate-300 text-slate-600 text-xs leading-6 mr-1">3</span>
+                企劃書與檔案下載
+            </div>
+        </div>
+
+        <!-- 步驟 1：地理/出發地/天數即時建議/飯店星級/茹素與 5W2H 表單 -->
+        <section id="section-step-1" class="bg-white rounded-2xl shadow-md p-6 md:p-8">
+            
+            <!-- 區塊 A：旅遊出發地點選擇 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6">
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-location-crosshairs text-teal-600"></i> A. 旅遊出發地點 (Departure Location)
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">選擇出發地點</label>
+                        <select id="select-departure" onchange="updateTransitAndMinDays()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500 font-bold text-slate-800">
+                            <option value="台北 (桃園國際機場 / 台北車站)" selected>台北 (桃園機場 / 台北車站)</option>
+                            <option value="台中 (清泉崗機場 / 台中高鐵)">台中 (清泉崗機場 / 台中高鐵)</option>
+                            <option value="高雄 (小港國際機場 / 左營高鐵)">高雄 (小港機場 / 左營高鐵)</option>
+                            <option value="新竹 / 苗栗">新竹 / 苗栗</option>
+                            <option value="花蓮 / 台東">花蓮 / 台東</option>
+                            <option value="自訂出發地">手動自由輸入出發地點</option>
+                        </select>
+                    </div>
+
+                    <div id="custom-dept-container" class="hidden">
+                        <label class="block font-bold text-slate-700 mb-1">手動輸入自訂出發地</label>
+                        <input type="text" id="input-custom-departure" placeholder="例：台南、宜蘭、東京" oninput="updateTransitAndMinDays()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 B：目的地（洲別、國家複選/自訂、城市一二線標籤/自訂、交通方式） -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6">
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-earth-americas text-teal-600"></i> B. 目的地選擇（洲別、國家複選/自訂、一二線城市/自訂、交通）
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs md:text-sm mb-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">1. 選擇洲別 (Continent)</label>
+                        <select id="select-continent" onchange="onContinentChange()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500">
+                            <option value="亞洲">亞洲 (Asia)</option>
+                            <option value="歐洲">歐洲 (Europe)</option>
+                            <option value="美洲">美洲 (Americas)</option>
+                            <option value="大洋洲">大洋洲 (Oceania)</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">2. 勾選造訪國家 (勾選後即時更新天數建議)</label>
+                        <div id="country-checkboxes-container" class="flex flex-wrap gap-2.5 bg-white p-2.5 border border-slate-300 rounded-lg max-h-32 overflow-y-auto">
+                            <!-- JS 動態填入國家核取方塊 -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm mb-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">✏️ 手動自訂/補充其他國家 (例如：冰島, 葡萄牙, 埃及)</label>
+                        <input type="text" id="input-custom-country" placeholder="若選單沒有您的目的地，請在此輸入" oninput="onCountryToggleChange()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">4. 跨國/區域交通方式 (Transport Mode)</label>
+                        <select id="select-transport" onchange="updateTransitAndMinDays()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500">
+                            <option value="國際航班 + 專屬豪華巴士/新幹線">國際航班 + 專屬巴士/新幹線</option>
+                            <option value="長程雙飛航班 + TGV跨國高鐵 + 專屬巴士">長程航班 + TGV高鐵 + 專屬巴士</option>
+                            <option value="台灣高鐵 + 高級遊覽車">台灣高鐵 + 高級遊覽車</option>
+                            <option value="自駕租車 (Self-Drive)">自駕租車 (Self-Drive)</option>
+                            <option value="跨國豪華郵輪 (Cruise)">跨國豪華郵輪 (Cruise)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 一二線熱門城市點選與手動輸入 -->
+                <div class="bg-white p-4 border border-slate-300 rounded-lg text-xs md:text-sm">
+                    <label class="block font-bold text-slate-800 mb-2">🏙️ 所選國家之主要一、二線城市快速點選：</label>
+                    <div id="city-tags-container" class="flex flex-wrap gap-2 mb-3">
+                        <!-- JS 動態生成一二線城市點選按鈕 -->
+                    </div>
+
+                    <label class="block font-bold text-slate-700 mb-1">✍️ 造訪城市與景點 (點選上方標籤或手動自由輸入)：</label>
+                    <input type="text" id="input-cities" placeholder="例：東京, 京都, 大阪, 輕井澤" value="東京, 京都, 大阪" oninput="updateTransitAndMinDays()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-teal-500 font-semibold text-slate-800">
+                </div>
+            </div>
+
+            <!-- 區塊 C：【即時聯動更新】旅遊天數建議與交通門檻精算欄位 -->
+            <div class="bg-emerald-50/80 border-2 border-emerald-300 rounded-xl p-5 mb-8 shadow-sm">
+                <h3 class="text-base font-bold text-emerald-900 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> C. 旅遊天數建議欄位 (目的地勾選後即時連動更新)
+                </h3>
+                <p class="text-xs text-emerald-700 mb-3">依據【出發地】與【目的地國家/城市】，系統已即時計算往返交通時間，提供不低於門檻的天數選單：</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-1">選擇旅遊天數 (自動設定不低於交通門檻)</label>
+                        <select id="select-travel-days" onchange="updateThemeAndLocations()" class="w-full border-2 border-emerald-400 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-emerald-600 font-extrabold text-teal-900 text-sm shadow-sm">
+                            <!-- JS 完成勾選後即時填入建議天數 -->
+                        </select>
+                    </div>
+
+                    <!-- 即時交通時間與天數門檻提示卡 -->
+                    <div id="transit-info-badge" class="bg-white p-3 border border-emerald-200 rounded-lg text-xs text-emerald-900 font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                        <span id="transit-info-text">勾選完成即時計算中...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 預計出發月份選擇區 -->
+            <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-5 mb-8">
+                <h3 class="text-base font-bold text-sky-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-check text-sky-600"></i> 🗓️ 預計出發旅遊月份
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs md:text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">選擇預計出發月份</label>
+                        <select id="select-travel-month" onchange="updateThemeAndLocations()" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-sky-500 font-bold text-slate-800">
+                            <option value="1月">1月 (冬季/雪景溫泉/避寒)</option>
+                            <option value="2月">2月 (冬季/賞雪春節)</option>
+                            <option value="3月">3月 (春季/春暖花開/初櫻)</option>
+                            <option value="4月">4月 (春季/盛櫻櫻花季)</option>
+                            <option value="5月">5月 (春季/初綠舒適)</option>
+                            <option value="6月">6月 (初夏/紫陽花季)</option>
+                            <option value="7月">7月 (暑期/夏日花火/海島)</option>
+                            <option value="8月">8月 (暑期/盛夏祭典/高山避暑)</option>
+                            <option value="9月">9月 (秋季/早秋微涼)</option>
+                            <option value="10月" selected>10月 (秋季/秋高氣爽/賞楓大盛)</option>
+                            <option value="11月">11月 (深秋/銀杏紅葉賞楓期)</option>
+                            <option value="12月">12月 (冬季/聖誕跨年雪景)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2 text-xs text-slate-600 flex items-center bg-white p-3 border border-slate-200 rounded-lg">
+                        <p><i class="fa-solid fa-circle-info text-sky-500 mr-1"></i> 系統會根據【出發月份】，自動在企劃書標題、每日行程時間軸與應備物品中產生對應的季節氣候提示與服裝穿搭建議！</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 住宿飯店星級勾選與茹素人數模組 -->
+            <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-5 mb-8">
+                <h3 class="text-base font-bold text-amber-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-hotel text-amber-600"></i> 住宿星級需求 (勾選) 與茹素人數設定
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs md:text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-2">🏨 住宿酒店星級需求 (可複選勾選)</label>
+                        <div class="flex flex-wrap gap-3 bg-white p-3 border border-slate-300 rounded-lg">
+                            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                                <input type="checkbox" name="hotel_star_cb" value="五星級飯店 (5-Star)" checked class="rounded text-amber-600 focus:ring-amber-500">
+                                ⭐⭐⭐⭐⭐ 五星級飯店
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                                <input type="checkbox" name="hotel_star_cb" value="奢華渡假村 (Resort)" checked class="rounded text-amber-600 focus:ring-amber-500">
+                                🏰 奢華渡假村
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                                <input type="checkbox" name="hotel_star_cb" value="四星級飯店 (4-Star)" class="rounded text-amber-600 focus:ring-amber-500">
+                                ⭐⭐⭐⭐ 四星級飯店
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                                <input type="checkbox" name="hotel_star_cb" value="特色精品設計旅店 (Boutique)" class="rounded text-amber-600 focus:ring-amber-500">
+                                🎨 特色精品旅店
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-2">🥦 茹素者人數與素食類別 (初始預設值為 0)</label>
+                        <div class="grid grid-cols-2 gap-3 bg-white p-3 border border-slate-300 rounded-lg">
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">茹素人數 (人)</label>
+                                <input type="number" id="input-veg-count" min="0" value="0" class="w-full border border-slate-300 rounded-md p-1.5 text-sm focus:ring-2 focus:ring-amber-500 font-bold text-amber-900">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">素食飲食類別</label>
+                                <select id="select-veg-type" class="w-full border border-slate-300 rounded-md p-1.5 text-sm focus:ring-2 focus:ring-amber-500">
+                                    <option value="蛋奶素">蛋奶素 (含蛋奶)</option>
+                                    <option value="全素/純素">全素 / 純素 (無蛋奶)</option>
+                                    <option value="奶素">奶素 (不含蛋)</option>
+                                    <option value="植物素/方便素">植物素 / 方便素</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-question text-teal-600"></i> 第一階段：5W2H 企劃材料填寫
+            </h2>
+            <p class="text-sm text-slate-500 mb-6">修改【出遊對象(Who)】時，下方【企劃目的與效益(Why)】將會【即時更換】為最適建議！</p>
+
+            <form id="form-5w2h" onsubmit="event.preventDefault(); goToStep2();" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-users text-blue-600 mr-1"></i> 【人】出遊對象與成員 (Who - 修改即時更換企劃目的)</label>
+                    <input type="text" id="input-who" oninput="onWhoInputChange()" placeholder="例：公司主管同仁 / 家族親友 / 畢業生 / VIP貴賓 / 情侶蜜月" value="公司全體主管與同仁 (約 25 人)" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 font-semibold text-slate-800">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-umbrella-beach text-amber-500 mr-1"></i> 【事】旅遊主題與體驗 (What)</label>
+                    <input type="text" id="input-what" placeholder="例：日本【東京、京都、大阪】10月秋季賞楓尊榮之旅" value="日本【東京、京都、大阪】10月秋季賞楓尊榮之旅" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-calendar-days text-emerald-600 mr-1"></i> 【時】旅遊時間與天數 (When)</label>
+                    <input type="text" id="input-when" placeholder="例：5 天 4 夜" value="5 天 4 夜" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i> 【地】目的地與景點細節 (Where)</label>
+                    <input type="text" id="input-where" placeholder="例：清水寺、東京晴空塔、大阪城天守閣" value="清水寺、東京晴空塔、大阪城天守閣、心齋橋商圈" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-coins text-yellow-600 mr-1"></i> 【物】預算與資源配備 (Material)</label>
+                    <input type="text" id="input-material" placeholder="例：每人預算 NT$ 48,000，含全額交通與五星飯店" value="每人預算 NT$ 48,000，含直飛航班、新幹線與五星飯店" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-utensils text-orange-500 mr-1"></i> 【如何】行程節奏與餐食風格 (How)</label>
+                    <input type="text" id="input-how" placeholder="例：步調舒適，品嚐和牛燒肉與京料理" value="步調舒適，品嚐和牛燒肉放題、湯豆腐與精緻在地合菜" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+
+                <div class="md:col-span-2">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-bold text-slate-700"><i class="fa-solid fa-bullseye text-indigo-600 mr-1"></i> 【為何】企劃目的與效益 (Why - 依成員【即時自動更換】)</label>
+                        <span class="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded">⚡ 即時連動更新中</span>
+                    </div>
+                    <input type="text" id="input-why" placeholder="更換上方【出遊對象(Who)】時，本欄位會即時自動帶入最合適之企劃目的與效益" value="獎勵績優同仁辛勞，促進跨部門默契與團隊凝聚力，舒緩工作壓力並提升企業向心力" class="w-full border-2 border-indigo-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 font-semibold text-slate-800 bg-indigo-50/30">
+                    
+                    <div class="flex flex-wrap gap-2 mt-2 text-xs">
+                        <span class="text-slate-500 font-bold self-center">快速範本：</span>
+                        <button type="button" onclick="applyPresetWhoWhy('公司員工', '獎勵績優同仁辛勞，促進跨部門默契與團隊凝聚力，舒緩工作壓力並提升企業向心力')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold px-2.5 py-1 rounded-md transition">🏢 公司員工/同仁</button>
+                        <button type="button" onclick="applyPresetWhoWhy('家族親友 (含長輩與兒童)', '促進家族成員親情交流，陪伴長輩與孩子共享溫馨時光，締造跨世代美好旅遊回憶')" class="bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold px-2.5 py-1 rounded-md transition">👨‍👩‍👧‍👦 家族親友/長輩兒童</button>
+                        <button type="button" onclick="applyPresetWhoWhy('畢業班級學生同窗', '慶祝青春畢業里程碑，拓展國際視野與團隊合作精神，留下永恆珍貴的校園時光')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-2.5 py-1 rounded-md transition">🎓 學生畢業旅行</button>
+                        <button type="button" onclick="applyPresetWhoWhy('VIP核心貴賓與商業夥伴', '深化戰略合作夥伴關係，表達誠摯感謝，展示企業專業實力並共商未來長期合作契機')" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-2.5 py-1 rounded-md transition">🤝 VIP貴賓/商業夥伴</button>
+                        <button type="button" onclick="applyPresetWhoWhy('情侶 / 浪漫蜜月夫妻', '慶祝浪漫蜜月與特別紀念日，重溫兩情相悅時光，享受頂級私密與放鬆的浪漫假期')" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-md transition">💖 情侶/蜜月夫妻</button>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-heart-pulse text-red-500 mr-1"></i> 【特殊事項】飲食禁忌、備註或特殊要求 (Special Notes)</label>
+                    <textarea id="input-notes" rows="2" placeholder="例：不吃牛肉 2 位，海鮮過敏 1 位。需要公司抬頭報帳發票。" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none">不吃牛肉 2 位，海鮮過敏 1 位；需要公司統編報帳發票。</textarea>
+                </div>
+            </form>
+
+            <div class="mt-8 flex justify-end">
+                <button type="button" onclick="goToStep2()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2">
+                    前往下一步：摘要重複確認 <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 步驟 2：摘要重複確認與增修 -->
+        <section id="section-step-2" class="bg-white rounded-2xl shadow-md p-6 md:p-8 hidden">
+            <h2 class="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-rotate text-teal-600"></i> 第二階段：5W2H 與出發地/交通時程摘要確認
+            </h2>
+            <p class="text-sm text-slate-500 mb-6">以下為您設定與校正後的材料摘要。請檢視內容是否正確，若有補充或修改請填寫於增修欄位。</p>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm" id="summary-display">
+                <!-- JS 動態填入摘要 -->
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-slate-700 mb-1"><i class="fa-solid fa-pen-to-square text-teal-600 mr-1"></i> 有沒有要增修的內容？(增修與補充說明)</label>
+                <textarea id="input-additions" rows="3" placeholder="若無增修可留空。例如：「請在京都加安排和服體驗」、「晚餐希望能安排酒莊品酒」" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex justify-between">
+                <button type="button" onclick="goToStep(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> 返回修改
+                </button>
+                <button type="button" id="btn-generate-proposal" onclick="generateProposal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold px-8 py-3 rounded-xl shadow-md transition flex items-center gap-2">
+                    <span id="btn-generate-text">確認無誤，立即生成完整企劃書</span> <i id="btn-generate-icon" class="fa-solid fa-bolt"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 步驟 3：企劃書即時預覽與匯出 -->
+        <section id="section-step-3" class="bg-white rounded-2xl shadow-md p-6 md:p-8 hidden">
+            
+            <!-- 匯出與下載按鈕列 -->
+            <div class="bg-teal-50 border border-teal-200 rounded-xl p-4 mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-teal-900 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-500 text-lg"></i> 專業旅遊企劃書已順利生成！
+                    </h3>
+                    <p class="text-xs text-teal-700 mt-0.5">您可以線上閱讀完整企劃內容（內含彩圖與全套亮彩向量插畫），或直接下載 Word 與 PDF 檔案。</p>
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <button type="button" onclick="downloadDocx()" class="flex-1 md:flex-none bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-file-word text-lg"></i> 下載 Word (.docx)
+                    </button>
+                    <button type="button" onclick="downloadPdf()" class="flex-1 md:flex-none bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-file-pdf text-lg"></i> 下載 PDF (.pdf)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 線上企劃書預覽區域 -->
+            <div id="proposal-preview-container" class="border border-slate-200 rounded-xl p-6 md:p-10 bg-white">
+                <!-- JS 動態填入企劃書內文與圖片插圖 -->
+            </div>
+
+            <div class="mt-8 flex justify-between">
+                <button type="button" onclick="goToStep(2)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> 返回調整參數
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-xs">
+        <p>© 2026 專業旅遊企劃書生成系統 ‧ All Rights Reserved</p>
+    </footer>
+
+    <!-- 前端 JS 腳本 -->
+    <script>
+        let currentData = {};
+        let generatedProposal = null;
+
+        const CONTINENT_COUNTRIES = {
+            "亞洲": ["日本", "韓國", "台灣", "泰國", "新加坡", "越南", "馬來西亞", "中國"],
+            "歐洲": ["法國", "義大利", "瑞士", "英國", "德國", "西班牙", "荷蘭", "奧地利", "捷克"],
+            "美洲": ["美國", "加拿大", "墨西哥"],
+            "大洋洲": ["澳洲", "紐西蘭"]
+        };
+
+        const GLOBAL_TIER_CITIES = {
+            "台灣": ["台北", "台中", "高雄", "花蓮", "台東", "台南", "宜蘭", "南投(日月潭/清境)", "澎湖"],
+            "日本": ["東京", "大阪", "京都", "札幌(北海道)", "福岡(九州)", "沖繩", "名古屋", "橫濱", "仙台"],
+            "韓國": ["首爾", "釜山", "濟州島", "仁川", "大邱", "慶州"],
+            "泰國": ["曼谷", "清邁", "普吉島", "芭達雅", "蘇美島"],
+            "新加坡": ["新加坡市", "聖桃沙"],
+            "越南": ["河內", "胡志明市", "峴港", "下龍灣", "富國島"],
+            "馬來西亞": ["吉隆坡", "檳城", "沙巴(亞庇)"],
+            "中國": ["北京", "上海", "廣州", "深圳", "成都", "西安", "杭州"],
+            "法國": ["巴黎", "尼斯", "里昂", "馬賽", "斯特拉斯堡"],
+            "義大利": ["羅馬", "米蘭", "威尼斯", "佛羅倫斯", "拿坡里"],
+            "瑞士": ["蘇黎世", "日內瓦", "琉森", "策馬特", "因特拉肯"],
+            "英國": ["倫敦", "愛丁堡", "曼徹斯特", "牛津", "劍橋"],
+            "德國": ["柏林", "慕尼黑", "法蘭克福", "漢堡", "科隆"],
+            "西班牙": ["巴塞隆納", "馬德里", "塞維亞", "瓦倫西亞"],
+            "荷蘭": ["阿姆斯特丹", "鹿特丹", "羊角村"],
+            "奧地利": ["維也納", "薩爾斯堡", "哈修塔特"],
+            "捷克": ["布拉格", "庫倫洛夫(CK小鎮)"],
+            "美國": ["紐約", "洛杉磯", "舊金山", "拉斯維加斯", "西雅圖", "夏威夷"],
+            "加拿大": ["溫哥華", "多倫多", "蒙特利爾", "班夫"],
+            "墨西哥": ["墨西哥城", "坎昆"],
+            "澳洲": ["雪梨", "墨爾本", "布里斯本", "黃金海岸"],
+            "紐西蘭": ["奧克蘭", "皇后鎮", "基督城"]
+        };
+
+        function onWhoInputChange() {
+            const whoText = document.getElementById('input-who').value.trim().toLowerCase();
+            const whyInput = document.getElementById('input-why');
+
+            if (!whoText) return;
+
+            let suggestedWhy = "";
+            if (whoText.includes("公司") || whoText.includes("主管") || whoText.includes("員工") || whoText.includes("同仁") || whoText.includes("企業") || whoText.includes("研發") || whoText.includes("團隊") || whoText.includes("尾牙")) {
+                suggestedWhy = "獎勵績優同仁辛勞，促進跨部門默契與團隊凝聚力，舒緩工作壓力並提升企業向心力";
+            } else if (whoText.includes("家族") || whoText.includes("家庭") || whoText.includes("親友") || whoText.includes("長輩") || whoText.includes("孩子") || whoText.includes("三代") || whoText.includes("兒童")) {
+                suggestedWhy = "促進家族成員親情交流，陪伴長輩與孩子共享溫馨時光，締造跨世代美好旅遊回憶";
+            } else if (whoText.includes("畢業") || whoText.includes("學生") || whoText.includes("同學") || whoText.includes("校友") || whoText.includes("社團")) {
+                suggestedWhy = "慶祝青春畢業里程碑，拓展國際視野與團隊合作精神，留下永恆珍貴的校園時光";
+            } else if (whoText.includes("vip") || whoText.includes("貴賓") || whoText.includes("客戶") || whoText.includes("廠商") || whoText.includes("夥伴")) {
+                suggestedWhy = "深化戰略合作夥伴關係，表達誠摯感謝，展示企業專業實力並共商未來長期合作契機";
+            } else if (whoText.includes("情侶") || whoText.includes("夫妻") || whoText.includes("蜜月") || whoText.includes("週年") || whoText.includes("紀念日")) {
+                suggestedWhy = "慶祝浪漫蜜月與特別紀念日，重溫兩情相悅時光，享受頂級私密與放鬆的浪漫假期";
+            } else if (whoText.includes("銀髮") || whoText.includes("樂齡") || whoText.includes("長者") || whoText.includes("退休")) {
+                suggestedWhy = "漫活養生，豐富樂齡生活體驗，在無障礙舒適行程中促進身心健康與同好交流";
+            } else {
+                suggestedWhy = "放鬆身心體驗異國人文美景，促進成員情感交流，提升旅遊滿意度與團隊凝聚力";
+            }
+
+            whyInput.value = suggestedWhy;
+        }
+
+        function applyPresetWhoWhy(whoVal, whyVal) {
+            document.getElementById('input-who').value = whoVal;
+            document.getElementById('input-why').value = whyVal;
+        }
+
+        function getDepartureLocation() {
+            const selectDept = document.getElementById('select-departure').value;
+            if (selectDept === '自訂出發地') {
+                return document.getElementById('input-custom-departure').value.trim() || '出發地';
+            }
+            return selectDept;
+        }
+
+        function updateTransitAndMinDays() {
+            const deptSelect = document.getElementById('select-departure').value;
+            const customDeptDiv = document.getElementById('custom-dept-container');
+            if (deptSelect === '自訂出發地') {
+                customDeptDiv.classList.remove('hidden');
+            } else {
+                customDeptDiv.classList.add('hidden');
+            }
+
+            const dept = getDepartureLocation();
+            const cont = document.getElementById('select-continent').value;
+            const selectedCountries = getSelectedCountries();
+            const destStr = selectedCountries.join(' ');
+
+            let minDays = 2;
+            let transit_hours = "";
+            let options = [];
+
+            if (cont === "歐洲" || cont === "美洲" || cont === "大洋洲" || cont === "非洲" || 
+                selectedCountries.some(c => ["法國", "義大利", "瑞士", "英國", "德國", "美國", "加拿大", "澳洲", "紐西蘭"].includes(c))) {
+                minDays = 6;
+                transit_hours = "往返雙飛/過境約 24~30 小時 (雙向約需 2 天航程)";
+                options = ["6 天 5 夜 (最小天數門檻)", "7 天 6 夜 (極力推薦)", "8 天 7 夜", "9 天 8 夜", "10 天 9 夜", "12 天 11 夜"];
+            } else if (cont === "亞洲" && selectedCountries.some(c => ["日本", "韓國", "泰國", "越南", "新加坡", "馬來西亞", "中國"].includes(c))) {
+                minDays = 4;
+                transit_hours = "往返航班與機場接駁約 8~12 小時 (雙向約需 1~1.5 天航程)";
+                options = ["4 天 3 夜 (最小天數門檻)", "5 天 4 夜 (極力推薦)", "6 天 5 夜", "7 天 6 夜"];
+            } else if (destStr.includes("花蓮") || destStr.includes("台東") || destStr.includes("花東") || destStr.includes("澎湖") || destStr.includes("金門")) {
+                minDays = 3;
+                transit_hours = "往返車程/船程/台鐵約 6~8 小時";
+                options = ["3 天 2 夜 (推薦門檻)", "4 天 3 夜", "5 天 4 夜"];
+            } else {
+                minDays = 2;
+                transit_hours = "往返車程約 3~5 小時";
+                options = ["2 天 1 夜 (最小天數)", "3 天 2 夜 (推薦門檻)", "4 天 3 夜"];
+            }
+
+            document.getElementById('transit-info-text').innerHTML = `已即時精算：從 <strong>【${dept}】</strong> 前往 <strong>【${selectedCountries.join(' + ') || '目的地'}】</strong>，往返交通【${transit_hours}】。天數建議門檻不得低於 <strong>${minDays} 天</strong>！`;
+
+            const daysSelect = document.getElementById('select-travel-days');
+            daysSelect.innerHTML = '';
+            
+            options.forEach(opt => {
+                const optionNode = document.createElement('option');
+                optionNode.value = opt.split(' ')[0] + " 天 " + (parseInt(opt.split(' ')[0]) - 1) + " 夜";
+                optionNode.textContent = opt;
+                daysSelect.appendChild(optionNode);
+            });
+
+            if (options.length > 1) {
+                daysSelect.selectedIndex = 1;
+            }
+
+            updateThemeAndLocations();
+        }
+
+        function onContinentChange() {
+            const cont = document.getElementById('select-continent').value;
+            const container = document.getElementById('country-checkboxes-container');
+            container.innerHTML = '';
+
+            const available = CONTINENT_COUNTRIES[cont] || [];
+            available.forEach((c, idx) => {
+                const label = document.createElement('label');
+                label.className = "flex items-center gap-1 cursor-pointer font-semibold text-slate-700 hover:text-teal-600";
+                
+                const isChecked = (cont === '亞洲' && c === '日本') || (idx === 0);
+                label.innerHTML = `<input type="checkbox" name="country_cb" value="${c}" ${isChecked ? 'checked' : ''} onchange="onCountryToggleChange()" class="rounded text-teal-600 focus:ring-teal-500"> ${c}`;
+                container.appendChild(label);
+            });
+
+            onCountryToggleChange();
+        }
+
+        function getSelectedCountries() {
+            const checkboxes = document.querySelectorAll('input[name="country_cb"]:checked');
+            const list = Array.from(checkboxes).map(cb => cb.value);
+            const customCtry = document.getElementById('input-custom-country').value.trim();
+            if (customCtry) {
+                customCtry.split(/[,;、\s]+/).forEach(c => {
+                    if (c && !list.includes(c)) list.push(c);
+                });
+            }
+            return list;
+        }
+
+        function onCountryToggleChange() {
+            renderCityTags();
+            updateTransitAndMinDays();
+        }
+
+        function renderCityTags() {
+            const selectedCountries = getSelectedCountries();
+            const tagsContainer = document.getElementById('city-tags-container');
+            tagsContainer.innerHTML = '';
+
+            let addedCities = [];
+            selectedCountries.forEach(ctry => {
+                const cities = GLOBAL_TIER_CITIES[ctry] || [];
+                cities.forEach(city => {
+                    if (!addedCities.includes(city)) {
+                        addedCities.push(city);
+                        const tag = document.createElement('button');
+                        tag.type = 'button';
+                        tag.className = 'tag-btn bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs px-2.5 py-1 rounded-full font-bold shadow-sm';
+                        tag.innerHTML = `<i class="fa-solid fa-plus text-teal-500 mr-1"></i> ${ctry}·${city}`;
+                        tag.onclick = () => toggleCityToInput(city);
+                        tagsContainer.appendChild(tag);
+                    }
+                });
+            });
+
+            if (addedCities.length === 0) {
+                tagsContainer.innerHTML = `<span class="text-xs text-slate-400">可直接在下方文字框自由輸入任意城市或景點...</span>`;
+            }
+        }
+
+        function toggleCityToInput(cityName) {
+            const citiesInput = document.getElementById('input-cities');
+            let currentCities = citiesInput.value.split(/[,;、\s]+/).filter(c => c.trim());
+            
+            if (!currentCities.includes(cityName)) {
+                currentCities.push(cityName);
+            } else {
+                currentCities = currentCities.filter(c => c !== cityName);
+            }
+            citiesInput.value = currentCities.join(', ');
+            updateTransitAndMinDays();
+        }
+
+        function getSelectedHotelStars() {
+            const checkboxes = document.querySelectorAll('input[name="hotel_star_cb"]:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        function updateThemeAndLocations() {
+            const dept = getDepartureLocation();
+            const cont = document.getElementById('select-continent').value;
+            const travelMonth = document.getElementById('select-travel-month').value;
+            const selectedCountries = getSelectedCountries();
+            const countriesStr = selectedCountries.join(' + ') || "自訂地點";
+            const citiesStr = document.getElementById('input-cities').value.trim() || "一二線名城";
+            const travelDaysSelect = document.getElementById('select-travel-days');
+            const travelDays = travelDaysSelect ? travelDaysSelect.value : "5 天 4 夜";
+
+            if (selectedCountries.length > 1) {
+                document.getElementById('input-what').value = `【${dept}出發】${cont}【${countriesStr}】${travelMonth}跨國多城尊榮巡禮`;
+                document.getElementById('input-where').value = `從【${dept}】出發，橫跨 ${countriesStr} 等國核心城市 (${citiesStr})`;
+                document.getElementById('input-when').value = travelDays;
+            } else {
+                const singleCtry = selectedCountries[0] || "目的地";
+                document.getElementById('input-what').value = `【${dept}出發】${singleCtry}【${citiesStr}】${travelMonth}一二線名城深度尊榮之旅`;
+                document.getElementById('input-where').value = `從【${dept}】出發前往 ${singleCtry} (${citiesStr}) 著名地標`;
+                document.getElementById('input-when').value = travelDays;
+            }
+        }
+
+        function loadJapanSample() {
+            document.getElementById('select-departure').value = "台北 (桃園國際機場 / 台北車站)";
+            document.getElementById('select-continent').value = "亞洲";
+            document.getElementById('select-travel-month').value = "10月";
+            onContinentChange();
+            
+            document.getElementById('input-cities').value = "東京, 京都, 大阪";
+            document.getElementById('input-veg-count').value = 0;
+            document.getElementById('select-veg-type').value = "蛋奶素";
+
+            document.getElementById('input-who').value = "科技公司高階主管與同仁 (約 25 人)";
+            onWhoInputChange();
+
+            document.getElementById('input-material').value = "每人預算 NT$ 52,000，含直飛航班、新幹線與五星飯店";
+            document.getElementById('input-how').value = "步調舒適，品嚐和牛燒肉、湯豆腐與精緻合菜";
+            document.getElementById('input-notes').value = "不吃牛肉 2 位，海鮮過敏 1 位；需要公司統編報帳發票";
+            updateTransitAndMinDays();
+            alert("✅ 已成功載入「台北出發 10月 日本東京+京都+大阪一二線名城 5日」範例資料！");
+        }
+
+        function collectFormData() {
+            const selectedCountries = getSelectedCountries();
+            const selectedHotelStars = getSelectedHotelStars();
+            const vegCount = document.getElementById('input-veg-count').value;
+            const vegType = document.getElementById('select-veg-type').value;
+
+            const daysSelect = document.getElementById('select-travel-days');
+            const whenVal = (daysSelect && daysSelect.value) ? daysSelect.value : document.getElementById('input-when').value.trim();
+
+            return {
+                departure_loc: getDepartureLocation(),
+                continent: document.getElementById('select-continent').value,
+                travel_month: document.getElementById('select-travel-month').value,
+                countries: selectedCountries,
+                country: selectedCountries.join(', '),
+                custom_country: document.getElementById('input-custom-country').value.trim(),
+                cities: document.getElementById('input-cities').value.trim(),
+                city: document.getElementById('input-cities').value.trim(),
+                custom_city: document.getElementById('input-cities').value.trim(),
+                transport_mode: document.getElementById('select-transport').value,
+
+                hotel_stars: selectedHotelStars,
+                vegetarian_count: vegCount,
+                vegetarian_type: vegType,
+
+                who: document.getElementById('input-who').value.trim(),
+                what: document.getElementById('input-what').value.trim(),
+                when: whenVal,
+                where: document.getElementById('input-where').value.trim(),
+                material: document.getElementById('input-material').value.trim(),
+                how: document.getElementById('input-how').value.trim(),
+                why: document.getElementById('input-why').value.trim(),
+                notes: document.getElementById('input-notes').value.trim(),
+                additions: document.getElementById('input-additions') ? document.getElementById('input-additions').value.trim() : ''
+            };
+        }
+
+        function goToStep(step) {
+            [1, 2, 3].forEach(s => {
+                document.getElementById(`section-step-${s}`).classList.add('hidden');
+                const tab = document.getElementById(`step-tab-${s}`);
+                tab.className = "border-b-4 pb-2 text-center text-xs md:text-base step-inactive transition";
+            });
+
+            document.getElementById(`section-step-${step}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`step-tab-${step}`);
+            activeTab.className = "border-b-4 pb-2 text-center text-xs md:text-base step-active transition";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function goToStep2() {
+            currentData = collectFormData();
+            
+            const starsStr = currentData.hotel_stars.length > 0 ? currentData.hotel_stars.join(' / ') : '四星級以上優質飯店';
+            const vegStr = parseInt(currentData.vegetarian_count) > 0 ? `茹素共 ${currentData.vegetarian_count} 位 (${currentData.vegetarian_type})` : '無特別素食需求';
+            const countriesDisplay = currentData.countries.length > 0 ? currentData.countries.join(' + ') : (currentData.custom_country || '自訂國家');
+
+            const summaryHtml = `
+                <div><strong class="text-emerald-800">【出發地點】：</strong> ${currentData.departure_loc}</div>
+                <div><strong class="text-sky-800">【預計出發月份】：</strong> ${currentData.travel_month}</div>
+                <div><strong class="text-teal-700">【洲別/國家(選或自訂)】：</strong> ${currentData.continent} ➔ ${countriesDisplay}</div>
+                <div><strong class="text-teal-700">【造訪一二線城市/景點】：</strong> ${currentData.cities}</div>
+                <div><strong class="text-amber-800">【住宿星級需求(勾選)】：</strong> ${starsStr}</div>
+                <div><strong class="text-amber-800">【茹素人數/類別】：</strong> ${vegStr}</div>
+                <div class="md:col-span-2"><strong class="text-teal-700">【交通方式】：</strong> ${currentData.transport_mode}</div>
+                <div><strong class="text-teal-700">【人 (Who)】：</strong> ${currentData.who}</div>
+                <div><strong class="text-teal-700">【事 (What)】：</strong> ${currentData.what}</div>
+                <div><strong class="text-teal-700">【時 (When)】：</strong> ${currentData.when}</div>
+                <div><strong class="text-teal-700">【地 (Where)】：</strong> ${currentData.where}</div>
+                <div><strong class="text-teal-700">【物 (Material)】：</strong> ${currentData.material}</div>
+                <div><strong class="text-teal-700">【如何 (How)】：</strong> ${currentData.how}</div>
+                <div><strong class="text-teal-700">【為何 (Why - 即時更換)】：</strong> ${currentData.why}</div>
+                <div class="md:col-span-2"><strong class="text-teal-700">【特殊事項】：</strong> ${currentData.notes}</div>
+            `;
+            
+            document.getElementById('summary-display').innerHTML = summaryHtml;
+            goToStep(2);
+        }
+
+        async function generateProposal() {
+            const btnText = document.getElementById('btn-generate-text');
+            const btnIcon = document.getElementById('btn-generate-icon');
+            const btn = document.getElementById('btn-generate-proposal');
+
+            try {
+                if (btn) btn.disabled = true;
+                if (btnText) btnText.textContent = "企劃書生成中，請稍候...";
+                if (btnIcon) btnIcon.className = "fa-solid fa-spinner fa-spin";
+
+                if (!currentData || !currentData.who) {
+                    currentData = collectFormData();
+                }
+                if (document.getElementById('input-additions')) {
+                    currentData.additions = document.getElementById('input-additions').value.trim();
+                }
+
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentData)
+                });
+
+                const result = await response.json();
+                if (result.status === 'success') {
+                    generatedProposal = result.proposal;
+                    renderProposalPreview(generatedProposal);
+                    goToStep(3);
+                } else {
+                    alert("生成企劃書失敗：" + (result.message || "請稍後再試。"));
+                }
+            } catch (err) {
+                console.error("Generate error:", err);
+                alert("執行生成發生錯誤：" + err.message);
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.textContent = "確認無誤，立即生成完整企劃書";
+                if (btnIcon) btnIcon.className = "fa-solid fa-bolt";
+            }
+        }
+
+        function renderProposalPreview(p) {
+            let html = `
+                <div class="text-center border-b pb-6 mb-8 relative">
+                    <span class="inline-block bg-teal-100 text-teal-800 text-xs px-3 py-1 rounded-full font-bold mb-2">${p.doc_code} ‧ 提案日期：${p.created_date}</span>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-blue-900 mb-2">${p.title}</h1>
+                    <p class="text-sm font-bold text-teal-600 mb-4">${p.subtitle}</p>
+
+                    <!-- 亮麗彩圖 1：旅遊主題主視覺 Banner -->
+                    <div class="my-4 overflow-hidden rounded-2xl shadow-lg border border-slate-200">
+                        <img src="/api/image/cover_banner" alt="旅遊主題主視覺" class="w-full max-h-96 object-cover hover:scale-105 transition duration-500">
+                    </div>
+                </div>
+
+                <!-- 企劃背景 -->
+                <div class="mb-8 relative">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3">一、 企劃背景與目標</h3>
+                        <img src="/api/image/sticker_passport" alt="護照行李小插圖" class="w-16 h-16 object-contain rounded-full shadow-sm border border-slate-100">
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3">${p.background_and_goals.summary}</p>
+                    <ul class="space-y-1 text-sm text-slate-700">
+                        ${p.background_and_goals.objectives.map(o => `<li>${o.replace(/\*\*/g, '')}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- 5W2H 與出發地對照表 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3 mb-3">二、 出發地點、交通時程與 5W2H 需求對照表</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-blue-900 text-white">
+                                    <th class="p-2.5">構面</th>
+                                    <th class="p-2.5">需求項目</th>
+                                    <th class="p-2.5">具體內容與規劃</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${p.matrix_5w2h.map((m, idx) => `
+                                    <tr class="${idx % 2 === 1 ? 'bg-sky-50' : 'bg-white'} border-b">
+                                        <td class="p-2.5 font-bold">${m.element}</td>
+                                        <td class="p-2.5 font-bold text-slate-600">${m.label}</td>
+                                        <td class="p-2.5">${m.value}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 行程亮點 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3 mb-3">三、 行程亮點與特色</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${p.highlights.map(h => `
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <h4 class="font-bold text-teal-700 text-sm mb-1">${h.title}</h4>
+                                <p class="text-xs text-slate-600">${h.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- 重點景點深度剖析（歷史、重要性、到訪價值與注意事項） -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3 mb-4">四、 重點造訪景點深度剖析 (歷史背景、重要性、到訪價值與注意事項)</h3>
+                    
+                    <!-- 亮麗彩圖 2：景點與自然名勝特色圖片 -->
+                    <div class="my-4 overflow-hidden rounded-2xl shadow-md border border-slate-200">
+                        <img src="/api/image/attraction_highlight" alt="景點歷史與自然名勝特寫" class="w-full max-h-80 object-cover">
+                    </div>
+
+                    <div class="space-y-4">
+                        ${(p.attraction_details || []).map(att => `
+                            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                                <h4 class="font-bold text-teal-800 text-base mb-2 flex items-center gap-2">
+                                    <i class="fa-solid fa-landmark text-amber-600"></i> ${att.name}
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs md:text-sm">
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                        <strong class="text-blue-900 block mb-1">📜 歷史背景：</strong>
+                                        <p class="text-slate-700">${att.history}</p>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                        <strong class="text-indigo-900 block mb-1">🌟 文化重要性：</strong>
+                                        <p class="text-slate-700">${att.significance}</p>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                        <strong class="text-emerald-900 block mb-1">📸 到訪價值與特色：</strong>
+                                        <p class="text-slate-700">${att.value}</p>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                        <strong class="text-rose-900 block mb-1">⚠️ 參觀與安全注意事項：</strong>
+                                        <p class="text-slate-700">${att.precautions}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- 每日行程規劃 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3 mb-4">五、 每日詳細行程規劃</h3>
+                    
+                    <!-- 主題彩圖向量插畫：行程路線圖插畫 -->
+                    <div class="my-4 overflow-hidden rounded-2xl shadow-md border border-slate-200">
+                        <img src="/api/image/illustration_itinerary" alt="旅遊行程路線活潑向量插畫" class="w-full max-h-80 object-cover">
+                    </div>
+
+                    <div class="space-y-6">
+                        ${p.itinerary_days.map(d => `
+                            <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                                <div class="bg-teal-700 text-white px-4 py-2 font-bold text-sm">
+                                    ${d.title}
+                                </div>
+                                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                    <div><strong class="text-slate-600">🌅 上午行程：</strong>${d.morning}</div>
+                                    <div><strong class="text-slate-600">🍱 午餐安排：</strong>${d.lunch}</div>
+                                    <div><strong class="text-slate-600">☀️ 下午行程：</strong>${d.afternoon}</div>
+                                    <div><strong class="text-slate-600">🍽️ 晚餐安排：</strong>${d.dinner}</div>
+                                    <div><strong class="text-amber-800">🏨 住宿飯店：</strong>${d.hotel}</div>
+                                    <div><strong class="text-slate-600">💡 溫馨提示：</strong>${d.notes}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- 亮麗彩圖 3：渡假飯店與精緻美饌亮彩圖片 -->
+                <div class="my-6 overflow-hidden rounded-2xl shadow-md border border-slate-200">
+                    <img src="/api/image/hotel_dining" alt="渡假飯店與美食特寫" class="w-full max-h-80 object-cover">
+                </div>
+
+                <!-- 費用預算與備註 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-xs md:text-sm">
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 relative">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="font-bold text-blue-900">六、 交通與住宿規劃</h4>
+                            <img src="/api/image/sticker_hotel" alt="飯店與餐飲小插圖" class="w-14 h-14 object-contain rounded-full border border-slate-100">
+                        </div>
+                        <div class="space-y-1 text-slate-700">
+                            ${p.transport_and_hotel.transport.map(t => `<p>${t.replace(/\*\*/g, '')}</p>`).join('')}
+                            ${p.transport_and_hotel.accommodation.map(a => `<p>${a.replace(/\*\*/g, '')}</p>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                        <h4 class="font-bold text-blue-900 mb-2">七、 費用預算與包含項目</h4>
+                        <p class="text-slate-600 mb-2">${p.budget_details.estimate_summary}</p>
+                        <p class="font-bold text-emerald-700 mb-1">✅ 費用包含：</p>
+                        <ul class="list-disc list-inside mb-2 text-slate-700">
+                            ${p.budget_details.included.map(i => `<li>${i}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 應備物品清單與動感主題彩畫 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-blue-900 border-l-4 border-teal-600 pl-3 mb-3">八、 應備物品與攜帶清單</h3>
+                    
+                    <!-- 亮彩旅遊裝備主題插畫 -->
+                    <div class="my-4 overflow-hidden rounded-2xl shadow-md border border-slate-200">
+                        <img src="/api/image/illustration_packing" alt="行前必備物品主題活潑插畫" class="w-full max-h-72 object-cover">
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs md:text-sm space-y-1.5">
+                        ${p.packing_list.map(pk => `<p>${pk.replace(/\*\*/g, '')}</p>`).join('')}
+                    </div>
+                </div>
+
+                <!-- 風險與特殊處置 -->
+                <div class="border-t pt-6 text-xs text-slate-600 space-y-2">
+                    <h4 class="font-bold text-slate-800 text-sm mb-1">九、 出發地交通銜接與風險管理</h4>
+                    <p>${p.risk_management.weather.replace(/\*\*/g, '')}</p>
+                    <p>${p.risk_management.medical.replace(/\*\*/g, '')}</p>
+                    ${p.special_arrangements.map(s => `<p>${s.replace(/\*\*/g, '')}</p>`).join('')}
+                </div>
+            `;
+
+            document.getElementById('proposal-preview-container').innerHTML = html;
+        }
+
+        async function downloadDocx() {
+            const response = await fetch('/api/export/docx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(currentData)
+            });
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Travel_Proposal_${generatedProposal ? generatedProposal.doc_code : 'Doc'}.docx`;
+            a.click();
+        }
+
+        async function downloadPdf() {
+            const response = await fetch('/api/export/pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(currentData)
+            });
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Travel_Proposal_${generatedProposal ? generatedProposal.doc_code : 'Doc'}.pdf`;
+            a.click();
+        }
+
+        // 初始化
+        onContinentChange();
+    </script>
+</body>
+</html>
